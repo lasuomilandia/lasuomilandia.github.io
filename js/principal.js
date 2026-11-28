@@ -28,8 +28,8 @@ if (nieve) {
 // 3. Año actual en el pie de página.
 document.querySelectorAll(".anio").forEach((el) => (el.textContent = new Date().getFullYear()));
 
-// 4. Lista de aviso de pedidos: se envía sin salir de la página (FormSubmit).
-//    Si no hay JavaScript, el formulario igual funciona y lleva a gracias-aviso.html.
+// 4. Lista de aviso de pedidos: guarda el mail en el Google Form de La Suomilandia
+//    sin salir de la página. Si no hay JavaScript, el formulario igual se envía a Google.
 document.querySelectorAll("form.aviso").forEach((form) => {
   const estado = form.querySelector(".aviso__estado");
   const boton = form.querySelector('button[type="submit"]');
@@ -39,19 +39,15 @@ document.querySelectorAll("form.aviso").forEach((form) => {
   };
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (form.querySelector('[name="_honey"]').value) return; // trampa para robots
+    if (form.querySelector(".aviso__trampa").value) return; // trampa para robots
     boton.disabled = true;
     avisar("Anotando…", "ok");
     try {
-      const url = form.action.replace("formsubmit.co/", "formsubmit.co/ajax/");
-      const res = await fetch(url, { method: "POST", headers: { Accept: "application/json" }, body: new FormData(form) });
-      const datos = await res.json().catch(() => ({}));
-      if (res.ok && String(datos.success) === "true") {
-        form.reset();
-        avisar("¡Listo! Te avisamos apenas abramos los pedidos. 🧁", "ok");
-      } else {
-        throw new Error(datos.message || "sin respuesta");
-      }
+      // Google no deja leer la respuesta desde otra web ("no-cors"):
+      // si el envío no da error de red, el mail quedó guardado.
+      await fetch(form.action, { method: "POST", mode: "no-cors", body: new FormData(form) });
+      form.reset();
+      avisar("¡Listo! Te avisamos apenas abramos los pedidos. 🧁", "ok");
     } catch (err) {
       avisar("Uy, no se pudo anotar ahora. Probá de nuevo en un rato o escribinos a lasuomilandia@gmail.com.", "error");
     } finally {
